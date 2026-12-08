@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wild River — G0169</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud-bar" aria-label="Game HUD">
+      <div class="hud-group hud-brand">
+        <span class="badge-code">G0169</span>
+        <h1 class="game-title">Wild River</h1>
+      </div>
+
+      <div class="hud-group hud-stats">
+        <div class="stat-pill" title="Current Level">
+          <span class="stat-label">LEVEL</span>
+          <span class="stat-value" id="hud-level">1 / 5</span>
+        </div>
+        <div class="stat-pill" title="Hull Integrity">
+          <span class="stat-label">HULL</span>
+          <span class="stat-value hearts" id="hud-hearts">♥♥♥</span>
+        </div>
+        <div class="stat-pill" title="Timer">
+          <span class="stat-label" id="hud-timer-label">TIME</span>
+          <span class="stat-value mono" id="hud-timer">00.0s</span>
+        </div>
+        <div class="stat-pill" title="Score">
+          <span class="stat-label">SCORE</span>
+          <span class="stat-value mono" id="hud-score">0</span>
+        </div>
+        <div class="stat-pill" title="Stars Collected">
+          <span class="stat-label">STARS</span>
+          <span class="stat-value" id="hud-stars">★ 0/3</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <div class="current-meter" title="Live River Current Phase">
+          <span class="stat-label">CURRENT</span>
+          <span class="current-readout" id="hud-current">EAST ↔</span>
+        </div>
+        <button type="button" class="btn btn-icon" id="btn-levels" title="Select Level">Levels</button>
+        <button type="button" class="btn btn-icon" id="btn-pause" title="Pause (P)">Pause</button>
+        <button type="button" class="btn btn-icon" id="btn-mute" title="Toggle Sound (M)">🔊</button>
+        <button type="button" class="btn btn-restart" id="btn-restart" title="Restart Level (R)">↻ Restart</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="game-canvas" width="960" height="600" aria-label="Wild River Game Canvas"></canvas>
+
+      <!-- Menu / Title Overlay -->
+      <div class="overlay" id="overlay-menu">
+        <div class="modal-card">
+          <div class="modal-kicker">SURVIVAL • G0169 CORE</div>
+          <h2>Wild River</h2>
+          <p class="modal-desc">
+            Cross a dynamic river system while currents continuously shift direction and speed.
+            Read the water flow, dodge drifting hazards, and reach the far dock cleanly!
+          </p>
+          <div class="controls-grid">
+            <div class="control-item"><kbd>WASD</kbd> / <kbd>Arrows</kbd> <span>Paddle &amp; Steer</span></div>
+            <div class="control-item"><kbd>Space</kbd> <span>Power Stroke Boost</span></div>
+            <div class="control-item"><kbd>R</kbd> <span>Quick Restart</span></div>
+            <div class="control-item"><kbd>P</kbd> <span>Pause Game</span></div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-primary" id="btn-play">Start Level 1</button>
+            <button type="button" class="btn btn-secondary" id="btn-open-levels">Choose Level (1–5)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Select Overlay -->
+      <div class="overlay hidden" id="overlay-levels">
+        <div class="modal-card modal-wide">
+          <div class="modal-kicker">5-STAGE EXPEDITION</div>
+          <h2>Select River Sector</h2>
+          <div class="level-grid" id="level-grid"></div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" id="btn-close-levels">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div class="overlay hidden" id="overlay-pause">
+        <div class="modal-card">
+          <div class="modal-kicker">PAUSED</div>
+          <h2 id="pause-level-name">Level 1</h2>
+          <p class="modal-desc" id="pause-level-desc"></p>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-primary" id="btn-resume">Resume</button>
+            <button type="button" class="btn btn-secondary" id="btn-pause-restart">Restart Level</button>
+            <button type="button" class="btn btn-secondary" id="btn-pause-menu">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Win Overlay -->
+      <div class="overlay hidden" id="overlay-win">
+        <div class="modal-card">
+          <div class="modal-kicker success">SAFE LANDING!</div>
+          <h2 id="win-title">Level Cleared</h2>
+          <p class="modal-desc" id="win-subtitle"></p>
+          <div class="summary-stats" id="win-stats"></div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-primary" id="btn-next-level">Next Level →</button>
+            <button type="button" class="btn btn-secondary" id="btn-win-replay">Replay Level</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lose Overlay -->
+      <div class="overlay hidden" id="overlay-lose">
+        <div class="modal-card">
+          <div class="modal-kicker danger" id="lose-kicker">CAPSIZED!</div>
+          <h2 id="lose-title">Swept Away</h2>
+          <p class="modal-desc" id="lose-desc">The river got the better of your raft.</p>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-primary" id="btn-retry">Retry Level</button>
+            <button type="button" class="btn btn-secondary" id="btn-lose-menu">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Game Victory Overlay -->
+      <div class="overlay hidden" id="overlay-victory">
+        <div class="modal-card">
+          <div class="modal-kicker success">EXPEDITION COMPLETE!</div>
+          <h2>Master of the Wild River</h2>
+          <p class="modal-desc">
+            You navigated all 5 sectors, mastered continuously shifting currents, and conquered the Grand Confluence!
+          </p>
+          <div class="summary-stats" id="victory-stats"></div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-primary" id="btn-play-again">Play Again from Level 1</button>
+            <button type="button" class="btn btn-secondary" id="btn-victory-levels">Select Any Level</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Touch / Click Controls for mobile or mouse testing -->
+      <div class="touch-pad" aria-label="Touch Controls">
+        <button type="button" class="pad-btn up" data-dir="up">▲</button>
+        <button type="button" class="pad-btn left" data-dir="left">◀</button>
+        <button type="button" class="pad-btn boost" data-dir="boost">⚡</button>
+        <button type="button" class="pad-btn right" data-dir="right">▶</button>
+        <button type="button" class="pad-btn down" data-dir="down">▼</button>
+      </div>
+    </main>
+
+    <footer class="footer-bar">
+      <span id="footer-tip">Level 1: Gentle Bend — Feel how the currents reverse and carry your raft.</span>
+      <span class="footer-hint">Move: WASD / Arrows • Boost: Space • Restart: R</span>
+    </footer>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
